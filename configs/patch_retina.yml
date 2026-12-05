@@ -1,0 +1,42 @@
+# PatchNet family, RetinaMNIST @ 224. From scratch. One seed.
+# NOTE: configs/retina.yml has val_split and test_split SWAPPED and a
+# fine-tuning learning rate (1e-5). Neither is carried over here.
+dataset: image_folder
+num_classes: 5
+img_size: 224
+train_split: train
+val_split: val
+test_split: test
+amp: False
+pretrained: False
+weights: null
+model_ema: False
+batch_size: 32
+opt: adamw
+lr: 1e-3
+min_lr: 1e-6
+weight_decay: 1e-4
+sched: cosine
+warmup_lr: 1e-6
+warmup_epochs: 3
+cooldown_epochs: 0
+epochs: 60
+eval_metric: auc_roc
+smoothing: 0.1
+clip_grad: 1.0
+checkpoint_hist: 1
+# --- augmentation: geometry preserved, no photometric noise ---------------
+# timm's defaults (scale 0.08-1.0, ratio 3/4-4/3, color_jitter 0.4, random
+# interpolation, eval crop 0.9) were silently in force in every run before
+# 2026-09-12. They train on stretched 8% crops and evaluate on a 90% center
+# crop. Removed: the image is used whole, train and eval see the same framing,
+# and the patch grid lands on the same anatomy every time.
+scale: [1.0, 1.0]
+ratio: [1.0, 1.0]
+color_jitter: 0.0
+train_interpolation: bicubic
+crop_pct: 1.0
+hflip: 0.5
+vflip: 0.0
+mean: [0.5, 0.5, 0.5]
+std: [0.5, 0.5, 0.5]
