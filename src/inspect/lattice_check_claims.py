@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TAB = os.path.join(HERE, "..", "..", "paper", "tables")
 D: dict[str, str] = {}
-for fn in ("numbers_results.tex", "numbers_costs.tex", "numbers_runtime.tex"):
+for fn in ("numbers_results.tex", "numbers_costs.tex", "numbers_runtime.tex", "numbers_ci.tex"):
     for line in open(os.path.join(TAB, fn)):
         m = re.match(r"\\expandafter\\def\\csname N@(.*?)\\endcsname\{(.*)\}$", line)
         if m:
@@ -158,6 +158,36 @@ claim("S: lung pair recognised far better than femur and kidney (ConvLatticeNet)
 claim("S: under GN/GELU the stage still ahead on BreastMNIST", n("breast.latln-baseln.auc") > 0)
 claim("S: CE: ahead on the mean on fewer datasets than under ASL",
       n("ce.lat-base.auc.meanpos.count") <= n("lat-base.auc.meanpos.count"))
+
+# ---- paired intervals of the controls and baselines (main 5.1/5.3/5.4, supplement S5) ---------
+DS7 = DS6 + ("derma_c",)
+claim("5.1/S5: ConvLatticeNet vs each baseline: interval excludes zero on every dataset except BloodMNIST",
+      all(excl(f"{d}.lat-{b}.auc.ci") for d in DS7 if d != "blood" for b in ("shuf", "sqz", "mnv"))
+      and not all(excl(f"blood.lat-{b}.auc.ci") for b in ("shuf", "sqz", "mnv")))
+claim("5.3/S5: vs the wider backbone: interval excludes zero on DermaMNIST, -C, OrganSMNIST only",
+      [d for d in DS7 if excl(f"{d}.lat-wide.auc.ci")] == ["derma", "organs", "derma_c"])
+claim("5.3: the other datasets' intervals against ConvBase also include zero ('as it does against ConvBase')",
+      not any(excl(f"{d}.lat-base.auc.ci") for d in ("breast", "pneumonia", "retina", "blood")))
+claim("5.3/S5: dilation 4 vs 1 and 7x7 vs 3x3 intervals exclude zero on DermaMNIST",
+      excl("derma.lat-dI.auc.ci") and excl("derma.lat-kIII.auc.ci"))
+claim("S5: no other dataset separates the stage geometries (dilation, kernel width)",
+      not any(excl(f"{d}.lat-{k}.auc.ci") for d in DS7 if d != "derma" for k in ("dI", "dII", "kIII", "kV")
+              if f"{d}.lat-{k}.auc.ci" in D))
+claim("5.3/S5: placement at 56x56: interval clear of zero on BreastMNIST, includes zero on RetinaMNIST",
+      excl("breast.lat-pos56.auc.ci") and not excl("retina.lat-pos56.auc.ci"))
+claim("S5: placement: lower end within 0.001 of zero on DermaMNIST, PneumoniaMNIST, OrganSMNIST",
+      all(abs(ci(f"{d}.lat-pos56.auc.ci4")[0]) < 0.001 for d in ("derma", "pneumonia", "organs")))
+claim("S5: RetinaMNIST: every control interval includes zero",
+      not any(excl(f"retina.lat-{k}.auc.ci") for k in ("wide", "dI", "dII", "kIII", "kV", "pos56")))
+claim("5.4/S5: learning curves (3 seeds): interval excludes zero on OrganSMNIST at every fraction and on "
+      "DermaMNIST-C at 50% only",
+      all(excl(f"organs.lat.f{f}-base.f{f}.auc.ci") for f in (10, 25, 50))
+      and [f for f in (10, 25, 50) if excl(f"derma_c.lat.f{f}-base.f{f}.auc.ci")] == [50])
+claim("5.4/S5: own learning rate: intervals exclude zero except ConvLatticeNet vs ShuffleNetV2 on RetinaMNIST",
+      [(d, a, b) for d in ("breast", "retina") for a in ("lat", "base") for b in ("shuf", "sqz", "mnv")
+       if not excl(f"lr.{d}.{a}-{b}.auc.ci")] == [("retina", "lat", "shuf")])
+claim("S abstract: every run is listed by seed", n("runs.listed.ladder") + n("runs.listed.auc") == n("runs.total"))
+claim("S2 figure: main runs + control runs = all runs", n("runs.paper") + n("runs.controls.total") == n("runs.total"))
 
 print(f"\n{len(FAILS)} claim(s) failed" if FAILS else "\nall claims hold")
 sys.exit(1 if FAILS else 0)

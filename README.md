@@ -1,7 +1,10 @@
 # ConvLatticeNet
 
-Code for *ConvLatticeNet: a sub-100k-parameter convolutional network trained from scratch for
-small and class-imbalanced medical image classification* (MedMNIST, 224×224).
+Code for *ConvLatticeNet: a parameter-compact convolutional neural network with a single dilated
+lattice stage for small and class-imbalanced medical image classification* (MedMNIST, 224×224).
+
+The model is compact in parameters (fewer than 100,000), not in computation: it needs more
+multiply–accumulates than ShuffleNetV2 ×0.5 and MobileNetV3-Small.
 
 ConvLatticeNet is a plain dense convolutional backbone (ConvBase) plus one residual,
 weight-shared, zero-initialised stage at 28×28: depthwise 3×3, depthwise 7×7 with dilation 4,
@@ -36,6 +39,9 @@ pip install -r requirements.txt
 ./lattice_followup.sh geometry
 ```
 
+Together these are the 1,026 runs of the paper: 480 main runs (13 ablation configurations and
+3 baselines, 6 datasets, 5 seeds) and 546 control and follow-up runs.
+
 Training needs a CUDA GPU. Runs land in `./patch/<dataset>/<run>`; each keeps the
 best-validation-AUC checkpoint and writes the per-sample test and validation predictions
 (`<run>_test/confusion_matrix.csv`, `<run>_val/confusion_matrix.csv`).
@@ -52,6 +58,7 @@ DATA_ROOT=data python src/inspect/make_lattice_tables.py
 DATA_ROOT=data python src/inspect/lattice_mixed_effects.py
 DATA_ROOT=data python src/inspect/lattice_runtime_table.py
 DATA_ROOT=data python src/inspect/lattice_paper_numbers.py --boot 2000
+python src/inspect/lattice_paired_ci.py
 python src/inspect/lattice_check_claims.py
 ```
 
